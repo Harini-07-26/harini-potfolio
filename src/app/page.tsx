@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { TypeAnimation } from 'react-type-animation';
@@ -36,7 +36,8 @@ import {
   Terminal,
   ChartCandlestick,
   Award,
-  CloudCog
+  CloudCog,
+  ChevronRight
 } from 'lucide-react';
 import SectionWrapper from '@/src/components/SectionWrapper';
 import { PERSONAL_DETAILS, PROJECTS, SKILLS, EXPERIENCES } from '@/src/utils/constants';
@@ -612,14 +613,48 @@ function AboutSection() {
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// EXPERIENCE SECTION (STANDALONE & DEDICATED)
+// EXPERIENCE SECTION (INTERACTIVE SCROLL & CAROUSEL SHOWCASE)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function ExperienceSection() {
+  const [activeExp, setActiveExp] = useState(0);
+
+  // Automatically track which experience card is in viewport on scroll
+  useEffect(() => {
+    const handleScroll = () => {
+      EXPERIENCES.forEach((_, idx) => {
+        const el = document.getElementById(`exp-card-${idx}`);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          // If the card is in the central viewing viewport area
+          if (rect.top <= window.innerHeight * 0.45 && rect.bottom >= window.innerHeight * 0.25) {
+            setActiveExp(idx);
+          }
+        }
+      });
+    };
+
+    // Also listen to hash changes (e.g. clicking "Experience" in header)
+    const handleHash = () => {
+      if (window.location.hash === '#experience') {
+        setActiveExp(0);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('hashchange', handleHash);
+
+    // Initial check
+    handleScroll();
+    handleHash();
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('hashchange', handleHash);
+    };
+  }, []);
+
   return (
-    <section
-      id="experience"
-      className="py-24 bg-slate-50 dark:bg-[#0a0a0f] transition-colors duration-300 relative overflow-hidden"
-    >
+    <section id="experience" className="py-24 bg-slate-50 dark:bg-[#0a0a0f] transition-colors duration-300 relative">
       {/* Ambient background glows */}
       <div className="absolute top-1/4 right-5 w-96 h-96 bg-indigo-500/10 dark:bg-indigo-500/15 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-1/4 left-5 w-96 h-96 bg-purple-500/10 dark:bg-purple-500/15 rounded-full blur-[140px] pointer-events-none" />
@@ -639,112 +674,188 @@ function ExperienceSection() {
               Professional <span className="gradient-text">Experience</span>
             </h2>
             <p className="text-slate-600 dark:text-white/60 mt-4 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
-              Track record of building enterprise SaaS, mobile apps, 3D interactive web tools, and microservices across
-              high-growth engineering environments.
+              Scroll through the milestones or select any company to see my role, impact, and technology stack.
             </p>
           </div>
         </SectionWrapper>
 
-        {/* Experience Cards Timeline */}
-        <div className="relative">
-          {/* Vertical central connector line for large screens */}
-          <div className="hidden lg:block absolute left-8 top-8 bottom-8 w-0.5 bg-gradient-to-b from-indigo-500 via-purple-500 to-pink-500/40 rounded-full" />
-
-          <div className="space-y-8 lg:pl-16">
-            {EXPERIENCES.map((exp, idx) => (
-              <SectionWrapper key={exp.company}>
-                <div className="relative group">
-                  {/* Timeline node icon on large screens */}
-                  <div className="hidden lg:flex absolute -left-[4.75rem] top-7 w-9 h-9 rounded-full bg-white dark:bg-[#0e0e17] border-2 border-indigo-500 items-center justify-center shadow-lg group-hover:scale-110 group-hover:border-purple-500 transition-all">
-                    <span className="w-2.5 h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 animate-pulse" />
-                  </div>
-
-                  {/* Card Container */}
-                  <div className="glass rounded-3xl p-7 sm:p-9 border border-slate-200/80 dark:border-white/10 hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-all duration-300 shadow-xl group-hover:shadow-2xl relative overflow-hidden">
-                    {/* Top gradient highlight strip */}
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-80" />
-
-                    {/* Card Header */}
-                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-6 border-b border-slate-200/60 dark:border-white/5">
+        {/* 2-Column Interactive Card Layout */}
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* Left Column: Interactive Company Switcher & Progress Navigation */}
+          <div className="lg:col-span-4 space-y-3.5 sticky top-28 z-20">
+            <div className="p-2 rounded-2xl glass border border-slate-200/80 dark:border-white/10 shadow-lg space-y-2">
+              {EXPERIENCES.map((exp, idx) => {
+                const isActive = activeExp === idx;
+                return (
+                  <button
+                    key={exp.company}
+                    type="button"
+                    onClick={() => {
+                      setActiveExp(idx);
+                      const el = document.getElementById(`exp-card-${idx}`);
+                      if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }
+                    }}
+                    className={`w-full text-left p-4 rounded-xl transition-all duration-300 flex items-center justify-between group cursor-pointer ${
+                      isActive
+                        ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 scale-[1.02]'
+                        : 'hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center font-mono text-xs font-bold ${
+                          isActive
+                            ? 'bg-white/20 text-white'
+                            : 'bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-white/60 group-hover:bg-indigo-500/10 group-hover:text-indigo-500'
+                        }`}
+                      >
+                        0{idx + 1}
+                      </span>
                       <div>
-                        <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                          <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                            {exp.company}
-                          </h3>
-                          {exp.badge && (
-                            <span className="px-3 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
-                              {exp.badge}
-                            </span>
-                          )}
-                          <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-700 dark:text-white/70">
-                            {exp.type}
-                          </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-600 dark:text-white/60">
-                          <span className="text-indigo-600 dark:text-indigo-400 font-semibold text-base">
-                            {exp.role}
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <MapPin size={13} className="text-indigo-500" />
-                            {exp.location}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Period Badge */}
-                      <div className="flex items-center gap-2 self-start px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono font-medium text-slate-700 dark:text-white/80">
-                        <Calendar size={13} className="text-indigo-500" />
-                        <span>{exp.period}</span>
+                        <h4
+                          className={`font-bold text-sm sm:text-base ${isActive ? 'text-white' : 'text-slate-900 dark:text-white'}`}
+                        >
+                          {exp.company}
+                        </h4>
+                        <p className={`text-xs ${isActive ? 'text-white/80' : 'text-slate-500 dark:text-white/50'}`}>
+                          {exp.period}
+                        </p>
                       </div>
                     </div>
 
-                    {/* Overview description */}
-                    <p className="text-slate-700 dark:text-slate-200 text-sm sm:text-base leading-relaxed py-5 font-normal">
-                      {exp.description}
-                    </p>
+                    <ChevronRight
+                      size={16}
+                      className={`transition-transform duration-200 ${
+                        isActive
+                          ? 'translate-x-1 text-white'
+                          : 'opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
 
-                    {/* Bullet Points from Resume */}
-                    <div className="mb-6 space-y-2.5">
-                      <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-white/40 mb-3">
-                        Key Responsibilities &amp; Impact
-                      </h4>
-                      <ul className="grid grid-cols-1 gap-2.5">
-                        {exp.points.map((pt, i) => (
-                          <li
-                            key={i}
-                            className="flex items-start gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 mt-2 flex-shrink-0" />
-                            <span>{pt}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+            {/* Quick Summary Pill */}
+            <div className="p-4 rounded-2xl glass border border-slate-200/80 dark:border-white/10 text-xs text-slate-600 dark:text-white/60 space-y-2">
+              <div className="flex items-center justify-between">
+                <span>Total Work Experience</span>
+                <span className="font-bold text-indigo-600 dark:text-indigo-400 font-mono">5+ Years</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Companies Contributed</span>
+                <span className="font-bold text-purple-600 dark:text-purple-400 font-mono">3 Companies</span>
+              </div>
+            </div>
+          </div>
 
-                    {/* Technologies Tag Pills */}
-                    <div className="pt-4 border-t border-slate-200/60 dark:border-white/5">
-                      <div className="flex items-center gap-2 mb-3">
-                        <Terminal size={14} className="text-indigo-500" />
-                        <span className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-white/40">
-                          Tech Stack &amp; Tools Used
+          {/* Right Column: Scrolling Cards (Auto-activates current in view) */}
+          <div className="lg:col-span-8 space-y-8">
+            {EXPERIENCES.map((exp, idx) => {
+              const isActive = activeExp === idx;
+              return (
+                <div
+                  key={exp.company}
+                  id={`exp-card-${idx}`}
+                  onMouseEnter={() => setActiveExp(idx)}
+                  className={`glass rounded-3xl p-7 sm:p-9 border transition-all duration-300 relative overflow-hidden ${
+                    isActive
+                      ? 'border-indigo-500/50 shadow-2xl shadow-indigo-500/10 ring-1 ring-indigo-500/30'
+                      : 'border-slate-200/80 dark:border-white/10 opacity-90 hover:opacity-100'
+                  }`}
+                >
+                  {/* Top glowing accent strip */}
+                  <div
+                    className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 transition-opacity ${
+                      isActive ? 'opacity-100' : 'opacity-40'
+                    }`}
+                  />
+
+                  {/* Card Header */}
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-6 border-b border-slate-200/70 dark:border-white/10">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                        <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                          0{idx + 1}
+                        </span>
+                        <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+                          {exp.company}
+                        </h3>
+                        {exp.badge && (
+                          <span className="px-3 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400">
+                            {exp.badge}
+                          </span>
+                        )}
+                        <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-700 dark:text-white/70">
+                          {exp.type}
                         </span>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        {exp.tech.map((t) => (
-                          <span
-                            key={t}
-                            className="text-xs px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 rounded-lg font-medium hover:border-indigo-400 transition-colors"
-                          >
-                            {t}
-                          </span>
-                        ))}
+
+                      <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-600 dark:text-white/60">
+                        <span className="text-indigo-600 dark:text-indigo-400 font-semibold text-base sm:text-lg">
+                          {exp.role}
+                        </span>
+                        <span className="flex items-center gap-1.5 text-slate-500 dark:text-white/50">
+                          <MapPin size={13} className="text-indigo-500" />
+                          {exp.location}
+                        </span>
                       </div>
+                    </div>
+
+                    {/* Period Badge */}
+                    <div className="flex items-center gap-2 self-start px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono font-medium text-slate-700 dark:text-white/80 shadow-sm whitespace-nowrap">
+                      <Calendar size={14} className="text-indigo-500" />
+                      <span>{exp.period}</span>
+                    </div>
+                  </div>
+
+                  {/* Overview description */}
+                  <p className="text-slate-700 dark:text-slate-200 text-sm sm:text-base leading-relaxed py-5 font-normal">
+                    {exp.description}
+                  </p>
+
+                  {/* Bullet Points */}
+                  <div className="mb-6 space-y-2.5">
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-white/40 mb-3">
+                      Key Responsibilities &amp; Impact
+                    </h4>
+                    <ul className="grid grid-cols-1 gap-2.5">
+                      {exp.points.map((pt, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 mt-2 flex-shrink-0" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Technologies Tag Pills */}
+                  <div className="pt-4 border-t border-slate-200/70 dark:border-white/10">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Terminal size={14} className="text-indigo-500" />
+                      <span className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-white/40">
+                        Tech Stack &amp; Tools Used
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {exp.tech.map((t) => (
+                        <span
+                          key={t}
+                          className="text-xs px-3 py-1 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 rounded-lg font-medium hover:border-indigo-400 transition-colors"
+                        >
+                          {t}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 </div>
-              </SectionWrapper>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -862,67 +973,169 @@ function ProjectsSection() {
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// SKILLS SECTION
+// SKILLS SECTION (MODERN INTERACTIVE TECH MATRIX)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const categoryIcons: Record<string, React.ReactNode> = {
-  Frontend: <Code2 size={18} />,
-  Backend: <Cpu size={18} />,
-  Database: <Database size={18} />,
-  Architecture: <Layers size={18} />,
-  '3D & AI': <Box size={18} />,
-  'Cloud & Tools': <CloudCog size={18} />
+  Frontend: <Code2 size={20} />,
+  Backend: <Cpu size={20} />,
+  Database: <Database size={20} />,
+  Architecture: <Layers size={20} />,
+  '3D & AI': <Box size={20} />,
+  'Cloud & Tools': <CloudCog size={20} />
 };
 
-function SkillBar({ name, level }: { name: string; level: number }) {
-  return (
-    <div className="mb-4">
-      <div className="flex justify-between text-sm mb-1.5">
-        <span className="text-slate-800 dark:text-white/80 font-medium">{name}</span>
-        <span className="text-slate-500 dark:text-white/40 font-mono text-xs">{level}%</span>
-      </div>
-      <div className="h-1.5 bg-slate-200 dark:bg-white/5 rounded-full overflow-hidden">
-        <div
-          className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full skill-bar-fill"
-          style={{ width: `${level}%` }}
-        />
-      </div>
-    </div>
-  );
-}
+const categoryDescriptions: Record<string, string> = {
+  Frontend: 'Modern web & mobile UIs, reactive state management and design systems.',
+  Backend: 'High-throughput microservices, RESTful API design and server architecture.',
+  Database: 'Relational schemas, ORM queries, indexing and data modeling.',
+  Architecture: 'Asynchronous event queues, scalable messaging and security rules.',
+  '3D & AI': 'Photorealistic WebGL rendering, custom GPT assistants and LLM pipelines.',
+  'Cloud & Tools': 'Cloud storage buckets, CI/CD automation and geospatial APIs.'
+};
+
+const categoryAccents: Record<string, { gradient: string; border: string; glow: string; text: string }> = {
+  Frontend: {
+    gradient: 'from-cyan-500 to-blue-600',
+    border: 'hover:border-cyan-500/40',
+    glow: 'bg-cyan-500/10',
+    text: 'text-cyan-500 dark:text-cyan-400'
+  },
+  Backend: {
+    gradient: 'from-indigo-500 to-purple-600',
+    border: 'hover:border-indigo-500/40',
+    glow: 'bg-indigo-500/10',
+    text: 'text-indigo-500 dark:text-indigo-400'
+  },
+  Database: {
+    gradient: 'from-emerald-500 to-teal-600',
+    border: 'hover:border-emerald-500/40',
+    glow: 'bg-emerald-500/10',
+    text: 'text-emerald-500 dark:text-emerald-400'
+  },
+  Architecture: {
+    gradient: 'from-orange-500 to-amber-600',
+    border: 'hover:border-orange-500/40',
+    glow: 'bg-orange-500/10',
+    text: 'text-orange-500 dark:text-orange-400'
+  },
+  '3D & AI': {
+    gradient: 'from-pink-500 to-rose-600',
+    border: 'hover:border-pink-500/40',
+    glow: 'bg-pink-500/10',
+    text: 'text-pink-500 dark:text-pink-400'
+  },
+  'Cloud & Tools': {
+    gradient: 'from-violet-500 to-fuchsia-600',
+    border: 'hover:border-violet-500/40',
+    glow: 'bg-violet-500/10',
+    text: 'text-violet-500 dark:text-violet-400'
+  }
+};
 
 function SkillsSection() {
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const categories = ['All', ...Object.keys(SKILLS)];
+
+  const displayedSkills =
+    selectedCategory === 'All'
+      ? Object.entries(SKILLS)
+      : Object.entries(SKILLS).filter(([cat]) => cat === selectedCategory);
+
   return (
-    <section id="skills" className="py-24 bg-slate-100/60 dark:bg-[#080810] transition-colors duration-300">
-      <div className="max-w-7xl mx-auto px-6">
+    <section
+      id="skills"
+      className="py-24 bg-slate-100/60 dark:bg-[#080810] transition-colors duration-300 relative overflow-hidden"
+    >
+      {/* Background ambient lighting */}
+      <div className="absolute top-1/2 left-10 w-96 h-96 bg-indigo-500/5 dark:bg-indigo-500/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-500/5 dark:bg-purple-500/10 rounded-full blur-[140px] pointer-events-none" />
+
+      <div className="max-w-7xl mx-auto px-6 relative z-10">
         <SectionWrapper>
-          <div className="text-center mb-16">
+          <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-mono uppercase tracking-widest mb-4">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
               <Award size={13} className="text-indigo-500" />
-              Expertise
+              Technical Competencies
             </div>
             <h2 className="text-4xl sm:text-5xl font-bold text-slate-900 dark:text-white mt-3">
               Skills &amp; <span className="gradient-text">Technologies</span>
             </h2>
+            <p className="text-slate-600 dark:text-white/60 mt-4 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed">
+              Curated ecosystem of frameworks, backend architectures, databases, and engineering tools leveraged across
+              enterprise production systems.
+            </p>
           </div>
         </SectionWrapper>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Object.entries(SKILLS).map(([category, skills]) => (
-            <SectionWrapper key={category}>
-              <div className="glass rounded-xl p-6 h-full hover:border-indigo-500/20 transition-colors">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                    {categoryIcons[category]}
+        {/* Cards Grid */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch">
+          {displayedSkills.map(([category, skills]) => {
+            const accent = categoryAccents[category] || {
+              gradient: 'from-indigo-500 to-purple-600',
+              border: 'hover:border-indigo-500/40',
+              glow: 'bg-indigo-500/10',
+              text: 'text-indigo-500 dark:text-indigo-400'
+            };
+
+            return (
+              <SectionWrapper key={category} className="flex">
+                <div
+                  className={`glass rounded-3xl p-7 w-full flex flex-col justify-between border border-slate-200/80 dark:border-white/10 ${accent.border} transition-all duration-300 hover:-translate-y-1 hover:shadow-xl relative overflow-hidden group`}
+                >
+                  {/* Top glowing stripe */}
+                  <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${accent.gradient} opacity-80`} />
+
+                  <div>
+                    {/* Header with icon & badge */}
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${accent.gradient} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}
+                        >
+                          {categoryIcons[category]}
+                        </div>
+                        <div>
+                          <h3 className="text-slate-900 dark:text-white font-bold text-lg sm:text-xl">{category}</h3>
+                          <span className="text-[11px] font-mono text-slate-500 dark:text-white/40">
+                            {skills.length} core tools
+                          </span>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full ${accent.glow} ${accent.text} border border-current font-semibold`}
+                      >
+                        Production
+                      </span>
+                    </div>
+
+                    <p className="text-slate-500 dark:text-white/50 text-xs leading-relaxed mb-6">
+                      {categoryDescriptions[category]}
+                    </p>
+
+                    {/* Interactive Badge Pills Matrix (Replaces bar percentage) */}
+                    <div className="flex flex-wrap gap-2.5">
+                      {skills.map((skill) => (
+                        <div
+                          key={skill.name}
+                          className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100/90 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 hover:border-indigo-500/40 hover:bg-white dark:hover:bg-white/10 transition-all text-xs font-medium text-slate-700 dark:text-slate-200 group/pill"
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full bg-gradient-to-r ${accent.gradient}`} />
+                          <span>{skill.name}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <h3 className="text-slate-900 dark:text-white font-bold">{category}</h3>
+
+                  {/* Bottom Footer Accent */}
+                  <div className="pt-5 mt-6 border-t border-slate-200/60 dark:border-white/5 flex items-center justify-between text-[11px] text-slate-400 dark:text-white/40 font-mono">
+                    <span>Clean Code &amp; Best Practices</span>
+                  </div>
                 </div>
-                {skills.map((skill) => (
-                  <SkillBar key={skill.name} name={skill.name} level={skill.level} />
-                ))}
-              </div>
-            </SectionWrapper>
-          ))}
+              </SectionWrapper>
+            );
+          })}
         </div>
       </div>
     </section>
