@@ -1,14 +1,14 @@
 'use client';
-import React, { FC, useEffect, useState } from 'react';
+import React, { FC } from 'react';
 import '../../app/globals.css';
+
 interface ILoaderProps {
   isLoading?: boolean;
 }
+
 const CustomLoader: FC<ILoaderProps> = ({ isLoading }) => {
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => {
-    setLoaded(true);
-  }, []);
-  return loaded && !isLoading && <div className="loader" />;
+  if (isLoading) return null;
+  return <div className="loader" role="status" aria-label="Loading" />;
 };
+
 export default CustomLoader;

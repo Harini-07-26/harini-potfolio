@@ -1,10 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState, useLayoutEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Moon, Sun, Menu, X, Github, Linkedin } from 'lucide-react';
-import CustomLoader from '../loader';
 import { useTheme } from '@/src/context/ThemeContext';
 import { NAV_LINKS, PERSONAL_DETAILS } from '@/src/utils/constants';
 import { useActiveSection } from '@/src/hooks/useActiveSection';
@@ -12,18 +10,10 @@ import { useActiveSection } from '@/src/hooks/useActiveSection';
 const SECTION_IDS = NAV_LINKS.map((i) => i.id);
 
 export default function Header() {
-  const pathname = usePathname();
-  const [loading, setLoading] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const [active, setActive] = useActiveSection(SECTION_IDS);
-
-  useLayoutEffect(() => {
-    setLoading(true);
-    const t = setTimeout(() => setLoading(false), 300);
-    return () => clearTimeout(t);
-  }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -33,11 +23,6 @@ export default function Header() {
 
   return (
     <>
-      {loading && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-sm">
-          <CustomLoader />
-        </div>
-      )}
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled

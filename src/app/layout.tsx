@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Header from '../components/header';
+import GlobalLoader from '../components/loader/GlobalLoader';
 import { ThemeProvider } from '@/src/context/ThemeContext';
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="antialiased bg-slate-50 dark:bg-[#0a0a0f] text-slate-900 dark:text-white transition-colors duration-300">
         <ThemeProvider>
+          <GlobalLoader />
           <Header />
           <main>{children}</main>
         </ThemeProvider>
